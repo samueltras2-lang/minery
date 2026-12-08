@@ -10,7 +10,7 @@ export function createBusinessHandler({env=process.env,fetcher=fetch}={}){
   const configured=env.MINERY_BUSINESS_ENABLED==='true'&&base===PROJECT&&Boolean(env.SUPABASE_SERVICE_ROLE_KEY)&&Boolean(origin&&/^https:\/\/[^/]+$/.test(origin));
   const requestHeaders=Object.fromEntries(Object.entries(event.headers||{}).map(([k,v])=>[k.toLowerCase(),v]));
   const setCookie=(token,age)=>`${COOKIE}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Strict; Path=/.netlify/functions/business; Max-Age=${age}`;
-  if(event.httpMethod==='GET'&&event.queryStringParameters?.status==='1')return reply(200,{enabled:configured});
+  if(event.httpMethod==='GET'&&event.queryStringParameters?.status==='1')return reply(200{enabled:configured,flag:env.MINERY_BUSINESS_ENABLED==='true',url:base===PROJECT,key:Boolean(env.SUPABASE_SERVICE_ROLE_KEY),origin:Boolean(origin&&/^https:\/\/[^/]+$/.test(origin))}
   if(!configured)return reply(503,{error:'El módulo está preparado, pero falta activar la conexión de Minery.',code:'NOT_CONFIGURED'});
   if(!['GET','POST'].includes(event.httpMethod))return reply(405,{error:'Método no permitido.'});
   let action='state',payload={};
