@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-const const PROJECT='https://zscjpcawzrrncesjwfsu.supabase.co';
+const PROJECT='https://zscjpcawzrrncesjwfsu.supabase.co';
 const COOKIE='minery_business';
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie, Origin'};
 const reply=(statusCode,data,cookie)=>({statusCode,headers:{...headers,...(cookie?{'Set-Cookie':cookie}:{})},body:JSON.stringify(data)});
