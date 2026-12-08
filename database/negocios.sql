@@ -38,7 +38,7 @@ create table minery_business.sales (
 create table minery_business.movements (
  id uuid primary key default gen_random_uuid(), shop_id uuid not null references minery_business.shops(id),
  product_id uuid not null, sale_id uuid, line_index integer,
- kind text not null check(kind in ('opening','sale','regularization_in','regularization_out')),
+ kind text not null check(kind in ('opening','sale','regularization_in','regularization_out','adjustment')),
  delta integer not null check(delta<>0), unit_cost numeric(16,2) check(unit_cost>=0),
  provider text, document text, created_by uuid not null references auth.users(id), created_at timestamptz not null default now(),
  foreign key(shop_id,product_id) references minery_business.products(shop_id,id),
@@ -96,8 +96,8 @@ begin
     'sales',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'number','MV-'||lpad(s.number::text,6,'0'),'date',s.created_at,'client',s.client,'phone',s.phone,'payment',s.payment,'items',s.items,'store',s.store,'total',s.total) order by s.number) from minery_business.sales s where s.shop_id=shop_id),'[]'::jsonb),
     'movements',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'ref',p.ref,'qty',m.delta,'cost',m.unit_cost,'date',m.created_at,'provider',m.provider,'document',m.document,'operator',m.created_by,'number','MV-'||lpad(s.number::text,6,'0')) order by m.created_at) from minery_business.movements m join minery_business.products p on p.id=m.product_id left join minery_business.sales s on s.id=m.sale_id where m.shop_id=shop_id and m.kind='regularization_in'),'[]'::jsonb));
  end if;
- if p_action not in ('products','sale','resolve','settings') then raise exception 'UNKNOWN_ACTION' using errcode='22023'; end if;
- if member.role='viewer' or (p_action='settings' and member.role<>'owner') or (p_action in ('products','resolve') and member.role not in ('owner','warehouse')) or (p_action='sale' and member.role not in ('owner','seller')) then raise exception 'ROLE_FORBIDDEN' using errcode='42501'; end if;
+ if p_action not in ('products','update_product','sale','resolve','settings') then raise exception 'UNKNOWN_ACTION' using errcode='22023'; end if;
+ if member.role='viewer' or (p_action='settings' and member.role<>'owner') or (p_action in ('products','update_product','resolve') and member.role not in ('owner','warehouse')) or (p_action='sale' and member.role not in ('owner','seller')) then raise exception 'ROLE_FORBIDDEN' using errcode='42501'; end if;
  key:=(p_payload->>'requestKey')::uuid;
  if key is null then raise exception 'REQUEST_KEY_REQUIRED' using errcode='22023'; end if;
  request:=p_payload-'requestKey';
@@ -118,6 +118,16 @@ begin
      values(shop_id,btrim(item->>'ref'),btrim(item->>'name'),item->>'material',item->>'law',(item->>'weight')::numeric,(item->>'qty')::integer,(item->>'cost')::numeric,(item->>'price')::numeric,coalesce(item->>'location',''),coalesce(item->>'stones',''),coalesce(item->>'image','')) returning * into product;
      if product.qty>0 then insert into minery_business.movements(shop_id,product_id,kind,delta,unit_cost,created_by,provider,document) values(shop_id,product.id,'opening',product.qty,product.cost,p_actor,item->>'provider',item->>'document'); end if;
    end loop;
+   result:=jsonb_build_object('ok',true);
+ elsif p_action='update_product' then
+   item:=p_payload->'product';
+   if jsonb_typeof(item) is distinct from 'object' then raise exception 'INVALID_PRODUCTS' using errcode='22023'; end if;
+   select * into product from minery_business.products p where p.shop_id=shop_id and p.id=(p_payload->>'productId')::uuid for update;
+   if not found then raise exception 'INVALID_PRODUCTS' using errcode='22023'; end if;
+   quantity:=(item->>'qty')::integer;
+   cost:=coalesce((item->>'cost')::numeric,product.cost);
+   update minery_business.products p set ref=btrim(item->>'ref'),name=btrim(item->>'name'),material=item->>'material',law=item->>'law',weight=(item->>'weight')::numeric,qty=quantity,cost=cost,price=(item->>'price')::numeric,location=coalesce(item->>'location',''),stones=coalesce(item->>'stones',''),image=coalesce(nullif(item->>'image',''),p.image),updated_at=now() where p.id=product.id;
+   if quantity<>product.qty then insert into minery_business.movements(shop_id,product_id,kind,delta,unit_cost,created_by,provider,document) values(shop_id,product.id,'adjustment',quantity-product.qty,cost,p_actor,null,'Ajuste por edición'); end if;
    result:=jsonb_build_object('ok',true);
  elsif p_action='sale' then
    if length(btrim(coalesce(p_payload->>'client',''))) not between 1 and 150 or jsonb_typeof(p_payload->'items') is distinct from 'array' or jsonb_array_length(p_payload->'items') not between 1 and 100 then raise exception 'INVALID_SALE' using errcode='22023'; end if;
