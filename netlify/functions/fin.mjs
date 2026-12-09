@@ -23,7 +23,7 @@ export function createFinHandler({env=process.env,fetcher=fetch}={}){
   };
   const login=async(email,password)=>{
    const {res,data}=await call('/auth/v1/token?grant_type=password',{email,password});
-   if(!res.ok||typeof data.access_token!=='string'||data.user?.app_metadata?.learner!==true)return null;
+   if(!res.ok||typeof data.access_token!=='string'||data.user?.is_anonymous===true)return null;
    return setCookie(data.access_token,Math.min(3600,Number(data.expires_in)||3600));
   };
   try{
@@ -37,14 +37,14 @@ export function createFinHandler({env=process.env,fetcher=fetch}={}){
      if(!res.ok){const exists=res.status===422||/already|registered|exists/i.test(JSON.stringify(data));return reply(exists?409:res.status===429?429:400,{error:exists?'Ese correo ya tiene cuenta. Usa «Entrar».':'No se pudo crear la cuenta. Revisa los datos.'})}
     }
     const cookie=await login(email.trim().toLowerCase(),password);
-    if(!cookie)return reply(401,{error:'No fue posible iniciar sesión. Revisa tus datos.'});
+    if(!cookie)return reply(401,{error:'Correo o contraseña incorrectos.'});
     return reply(200,{ok:true},cookie);
    }
    if(action==='logout')return reply(200,{ok:true},setCookie('',0));
    let token;try{token=decodeURIComponent((requestHeaders.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1)||'')}catch{}
    if(!token)return reply(401,{error:'Inicia sesión para guardar tu progreso.'});
    const auth=await call('/auth/v1/user',null,token);
-   if(!auth.res.ok||typeof auth.data.id!=='string'||auth.data.app_metadata?.learner!==true)return reply(401,{error:'La sesión venció. Inicia sesión nuevamente.'},setCookie('',0));
+   if(!auth.res.ok||typeof auth.data.id!=='string'||auth.data.is_anonymous===true)return reply(401,{error:'La sesión venció. Inicia sesión nuevamente.'},setCookie('',0));
    if(action==='save'){
     const {res}=await call('/rest/v1/rpc/minery_learn_save',{p_user:auth.data.id,p_progress:payload.progress,p_tx:payload.tx});
     return res.ok?reply(200,{ok:true}):reply(400,{error:'No se pudo guardar. Revisa los datos.'});
