@@ -2,3 +2,9 @@
 /api/quote /.netlify/functions/quote 200!
 /negocios /negocios-app.html 301!
 /negocios.html /negocios-app.html 301!
+/biblioteca /negocios-app.html 301!
+/biblioteca.html /negocios-app.html 301!
+/casos /negocios-app.html 301!
+/casos.html /negocios-app.html 301!
+/espacio /negocios-app.html 301!
+/espacio.html /negocios-app.html 301!
