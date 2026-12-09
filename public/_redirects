@@ -1,2 +1,4 @@
 /api/assistant /.netlify/functions/assistant 200!
 /api/quote /.netlify/functions/quote 200!
+/negocios /negocios-app.html 301!
+/negocios.html /negocios-app.html 301!
