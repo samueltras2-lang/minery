@@ -18,7 +18,7 @@ create index members_user on minery_business.members(user_id,shop_id) where acti
 create table minery_business.products (
  id uuid primary key default gen_random_uuid(), shop_id uuid not null references minery_business.shops(id),
  ref text not null check(length(ref) between 1 and 60), name text not null check(length(name) between 1 and 150),
- material text not null check(material in ('Oro','Plata')), law text not null check(length(law) between 1 and 40),
+ material text not null check(material in ('Oro','Plata','Esmeralda','Otro')), law text not null check(length(law) between 1 and 40),
  weight numeric(14,3) not null check(weight>=0), qty integer not null check(qty>=0),
  cost numeric(16,2) check(cost>=0), price numeric(16,2) not null check(price>0),
  location text not null default '' check(length(location)<=150), stones text not null default '' check(length(stones)<=500), image text not null default '' check(length(image)<=600000),
