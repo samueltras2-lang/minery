@@ -1,0 +1,6 @@
+<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Tus documentos de compra</title><style>body{margin:0;background:#f3f9fe;font:14px system-ui,sans-serif;color:#1f3b52;padding:20px 12px 60px}.bar{max-width:790px;margin:0 auto 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.bar h1{font:500 22px Georgia,serif;margin:0}.bar button{background:#1d6fb8;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;cursor:pointer}.err{max-width:480px;margin:12vh auto;text-align:center;line-height:1.6}@media print{.bar{display:none}}</style></head><body><div id="app"></div><script src="/doc-render.js"></script><script>
+const app=document.getElementById('app');
+try{const s=MineryDocs.fromShare(location.hash.slice(1));const shop=s.store;
+app.innerHTML=`<div class="bar"><h1>Tus documentos · ${MineryDocs.esc(shop.name||'')}</h1><button onclick="print()">Descargar PDF / Imprimir</button></div>`+MineryDocs.invoiceHtml(s,shop)+MineryDocs.certHtml(s,shop)}
+catch(e){app.innerHTML='<div class="err"><h1>Enlace no válido</h1><p>Este enlace está incompleto o dañado. Pide a la joyería que te lo envíe de nuevo.</p></div>'}
+</script></body></html>
